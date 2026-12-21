@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Where the TV finds the feed (feed/halo_feed.py): halo.feed in local.properties, or -Phalo.feed=... on the command line.
+def localProps = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
+def feedUrl = project.findProperty('halo.feed') ?: localProps.getProperty('halo.feed')
+if (!feedUrl) {
+    feedUrl = 'http://192.168.1.50:7791'
+    logger.warn("Halo: no halo.feed in local.properties, so the TV will look for the feed at ${feedUrl}")
+}
+
+android {
+    namespace 'local.halo'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'local.halo'
+        minSdk 28
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        resValue 'string', 'feed_url', feedUrl
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // Installed over ADB from your own build: signed with your debug key, so a debug build installs over it.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}

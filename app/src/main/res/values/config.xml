@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Halo's settings. Change one, then build and install again. The feed's address is halo.feed in local.properties. -->
+<resources>
+    <!-- The dock, left to right: package|name|colour. Apps that are not installed are left out. -->
+    <string-array name="dock_apps" translatable="false">
+        <item>com.google.android.youtube.tv|YouTube|#FF3030</item>
+        <item>com.plexapp.android|Plex|#EBAF00</item>
+        <item>org.smarttube.stable|SmartTube|#E6342E</item>
+        <item>ca.devmesh.seerrtv|SeerrTV|#7C4DFF</item>
+    </string-array>
+
+    <!-- Remote buttons: keycode:package. On the Google TV Streamer's remote: 190 YouTube, 191 Netflix, 313 the star. -->
+    <string-array name="app_keys" translatable="false">
+        <item>190:com.google.android.youtube.tv</item>
+        <item>191:com.netflix.ninja</item>
+        <item>313:com.plexapp.android</item>
+    </string-array>
+
+    <!-- The TV's own launcher: left on (Google TV's voice search needs it); when its home screen opens, Halo comes back.
+         Google TV: com.google.android.apps.tv.launcherx. Android TV: com.google.android.tvlauncher. -->
+    <string name="stock_home" translatable="false">com.google.android.apps.tv.launcherx</string>
+</resources>

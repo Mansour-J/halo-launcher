@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Halo</string>
+    <string name="key_service_name">Halo remote buttons</string>
+    <string name="key_service_description">Sends the remote\'s Home button to Halo and opens the apps set for the remote\'s app buttons. Right after Halo resumes a title it presses Retry if Plex can\'t reach the server yet.</string>
+</resources>

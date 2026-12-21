@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Halo" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/void_black</item>
+        <item name="android:colorBackground">@color/void_black</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:navigationBarColor">@color/void_black</item>
+    </style>
+    <color name="void_black">#04060C</color>
+</resources>

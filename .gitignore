@@ -1,0 +1,8 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+
+# Notes about this computer and TV, kept out of the public repo
+*.local.md
