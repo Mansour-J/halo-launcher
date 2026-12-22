@@ -85,7 +85,11 @@ public class HomeKeyService extends AccessibilityService {
         stockHome.clear();
         if (!stockPackage.isEmpty()) {
             Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(stockPackage);
-            for (ResolveInfo ri : getPackageManager().queryIntentActivities(home, PackageManager.MATCH_DISABLED_COMPONENTS)) {
+            // After a restart this runs before Android unlocks, when apps that can't start yet, launcherx's home among
+            // them, are left out unless asked for.
+            int all = PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_DIRECT_BOOT_AWARE
+                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
+            for (ResolveInfo ri : getPackageManager().queryIntentActivities(home, all)) {
                 stockHome.add(ri.activityInfo.name);
             }
         }
