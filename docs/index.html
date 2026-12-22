@@ -44,7 +44,6 @@
   /* HUD top bar */
   .top { position: absolute; left: 80px; right: 80px; top: 48px; display: flex; align-items: center; justify-content: flex-end; z-index: 3; }
   .status { display: flex; align-items: center; gap: 28px; font-family: var(--mono); font-size: 14px; color: var(--dim); letter-spacing: .14em; }
-  @keyframes pulse { 50% { opacity: .45; } }
   .gear { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
           background: rgba(214,228,255,.06); box-shadow: inset 0 0 0 1px rgba(214,228,255,.12); transition: background .3s, box-shadow .3s, transform .3s var(--ease); }
   .gear svg { width: 24px; height: 24px; fill: var(--dim); transition: fill .3s; }
@@ -95,10 +94,6 @@
   .segs { display: flex; gap: 4px; margin-top: 14px; }
   .segs i { flex: 1; height: 8px; border-radius: 2px; background: rgba(214,228,255,.09); transition: background .5s, box-shadow .5s; }
   .segs i.lit { background: rgb(var(--acc)); box-shadow: 0 0 8px rgba(var(--acc), .7); }
-  .cta { display: inline-flex; align-items: center; gap: 14px; margin-top: 30px; padding: 14px 26px 14px 20px; border-radius: 40px; font-weight: 600; font-size: 18px; letter-spacing: .06em;
-         background: rgba(var(--acc), .14); box-shadow: inset 0 0 0 1px rgba(var(--acc), .45); color: var(--text); }
-  .cta .play { width: 0; height: 0; border-left: 14px solid var(--text); border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
-  .cta small { font-family: var(--mono); font-weight: 400; font-size: 14px; color: var(--dim); letter-spacing: .14em; }
 
   /* App dock */
   .dock { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; gap: 22px; padding: 18px; border-radius: 40px;
@@ -137,10 +132,6 @@
   #stage.offline .poster img { filter: grayscale(.9) brightness(.6); }
   #stage.offline .poster.focus img { filter: grayscale(.65) brightness(.82); box-shadow: 0 0 0 3px rgba(214,228,255,.5); }
   #stage.offline .poster .p b { background: rgba(214,228,255,.45); box-shadow: none; }
-  .cta .wait { display: none; width: 10px; height: 10px; border-radius: 50%; background: #ffb547; box-shadow: 0 0 10px #ffb547; animation: pulse 1.6s ease-in-out infinite; }
-  #stage.offline .cta .play { display: none; }
-  #stage.offline .cta .wait { display: block; }
-  #stage.offline .cta { background: rgba(255,181,71,.08); box-shadow: inset 0 0 0 1px rgba(255,181,71,.35); }
   .toast { position: absolute; left: 50%; top: 60px; z-index: 8; display: flex; align-items: center; gap: 14px; padding: 14px 26px; border-radius: 30px; font-size: 18px;
            background: rgba(22,17,8,.9); box-shadow: inset 0 0 0 1px rgba(255,181,71,.45), 0 20px 50px rgba(0,0,0,.5); pointer-events: none;
            opacity: 0; transform: translate(-50%, -10px); transition: opacity .35s var(--ease), transform .45s var(--ease); white-space: nowrap; }
@@ -185,7 +176,6 @@
       <div class="gauge"><svg viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="48"/><circle class="val" id="gv" cx="56" cy="56" r="48" stroke-dasharray="301.6" stroke-dashoffset="301.6"/></svg><b id="gp"></b></div>
       <div class="readout"><div class="k">REMAINING</div><div class="v" id="rem"></div><div class="segs" id="segs"></div></div>
     </div>
-    <div class="cta"><span class="play"></span><span class="wait"></span><span id="ctaLbl">Resume</span> <small id="at"></small></div>
   </div>
 
   <div class="dock" id="dock"></div>
@@ -253,8 +243,6 @@ function show(it, i) {
     $("gv").style.strokeDashoffset = 301.6 * (1 - p / 100); $("gp").textContent = Math.round(p) + "%";
     $("rem").innerHTML = `${fmt(remaining)} <small>/ ${fmt(it.dur)}</small>`;
     [...$("segs").children].forEach((s, k) => s.classList.toggle("lit", k < Math.round(p / 2.5)));
-    $("ctaLbl").textContent = state.offline ? "Server offline" : "Resume";
-    $("at").textContent = (state.offline ? "STOPPED AT " : "FROM ") + fmt(it.offset);
     info.classList.remove("swap");
   }, 180);
 }

@@ -64,11 +64,10 @@ public class HomeActivity extends Activity implements Feed.Listener {
     private final List<PosterView> cards = new ArrayList<>();
     private Widgets.Gear gear;
     private TextView clock, date, toast;
-    private LinearLayout info, epRow, chips, telemetry, cta;
-    private TextView idx, title, epCode, epTitle, summary, remain, ctaLabel, ctaSmall;
+    private LinearLayout info, epRow, chips, telemetry;
+    private TextView idx, title, epCode, epTitle, summary, remain;
     private Widgets.Gauge gauge;
     private Widgets.Segments segments;
-    private Widgets.CtaMark ctaMark;
     private LinearLayout dock;
     private final List<Widgets.Capsule> capsules = new ArrayList<>();
     private FrameLayout launch;
@@ -377,11 +376,6 @@ public class HomeActivity extends Activity implements Feed.Listener {
             r.setSpan(new ForegroundColorSpan(Ui.FAINT), s, r.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             remain.setText(r);
             segments.set(it.progress(), acc);
-            ctaMark.setWaiting(off);
-            ctaLabel.setText(off ? (link == Feed.Link.PLEX_DOWN ? "Plex offline" : "Server offline") : "Resume");
-            ctaSmall.setText((off ? "STOPPED AT " : "FROM ") + clockText(it.offset));
-            ctaSmall.setVisibility(View.VISIBLE);
-            setCta(off ? Ui.AMBER : acc, off ? .08f : .14f);
         } else if (mode == Mode.APPS && col0 < apps.size()) {
             Apps.App a = apps.get(col0);
             idx.setText(index("APPS", col0, apps.size()));
@@ -395,10 +389,6 @@ public class HomeActivity extends Activity implements Feed.Listener {
                     ? "Continue Watching shows up here once your Plex server can be reached. Until then, everything starts from the apps."
                     : "Nothing to resume right now. Start something in Plex and it shows up here.");
             telemetry.setVisibility(View.GONE);
-            ctaMark.setWaiting(false);
-            ctaLabel.setText("Open");
-            ctaSmall.setVisibility(View.GONE);
-            setCta(a.accent, .14f);
         }
     }
 
@@ -436,14 +426,6 @@ public class HomeActivity extends Activity implements Feed.Listener {
             if (used) t.setText(tags.get(i).toUpperCase(Locale.getDefault()));
             t.setVisibility(used ? View.VISIBLE : View.GONE);
         }
-    }
-
-    private void setCta(int color, float fill) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(Ui.pxf(40));
-        bg.setColor(Ui.alpha(color, fill));
-        bg.setStroke(Math.max(1, Ui.px(1)), Ui.alpha(color, .45f));
-        cta.setBackground(bg);
     }
 
     private void linkChanged() {
@@ -731,23 +713,6 @@ public class HomeActivity extends Activity implements Feed.Listener {
         rp.leftMargin = Ui.px(30);
         telemetry.addView(readout, rp);
         info.addView(telemetry, margins(-1, 30));
-
-        cta = new LinearLayout(this);
-        cta.setGravity(Gravity.CENTER_VERTICAL);
-        cta.setPadding(Ui.px(18), Ui.px(14), Ui.px(26), Ui.px(14));
-        ctaMark = new Widgets.CtaMark(this);
-        cta.addView(ctaMark, new LinearLayout.LayoutParams(Ui.px(22), Ui.px(22)));
-        ctaLabel = Ui.text(this, Ui.SORA_600, 18, Ui.TEXT, .06f);
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-        cl.leftMargin = Ui.px(12);
-        cta.addView(ctaLabel, cl);
-        ctaSmall = Ui.text(this, Ui.MONO_400, 14, Ui.DIM, .14f);
-        LinearLayout.LayoutParams cs = new LinearLayout.LayoutParams(-2, -2);
-        cs.leftMargin = Ui.px(12);
-        cta.addView(ctaSmall, cs);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
-        cp.topMargin = Ui.px(30);
-        info.addView(cta, cp);
         return info;
     }
 

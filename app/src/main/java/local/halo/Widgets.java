@@ -1,6 +1,5 @@
 package local.halo;
 
-import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -105,58 +104,6 @@ final class Widgets {
             for (int i = 0; i < 40; i++) {
                 r.set(i * (w + gap), top, i * (w + gap) + w, bottom);
                 c.drawRoundRect(r, rad, rad, i < lit ? on : off);
-            }
-        }
-    }
-
-    /** The play triangle, or a pulsing amber dot while the server is offline. */
-    static final class CtaMark extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path tri = new Path();
-        private boolean waiting;
-        private ObjectAnimator pulse;
-
-        CtaMark(Context c) {
-            super(c);
-        }
-
-        @Override
-        public boolean hasOverlappingRendering() {
-            return false;
-        }
-
-        void setWaiting(boolean on) {
-            waiting = on;
-            if (on && pulse == null) {
-                pulse = ObjectAnimator.ofFloat(this, ALPHA, 1f, .45f);
-                pulse.setDuration(800);
-                pulse.setRepeatCount(ValueAnimator.INFINITE);
-                pulse.setRepeatMode(ValueAnimator.REVERSE);
-                pulse.start();
-            } else if (!on && pulse != null) {
-                pulse.cancel();
-                pulse = null;
-                setAlpha(1f);
-            }
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight();
-            if (waiting) {
-                p.setColor(Ui.alpha(Ui.AMBER, .25f));
-                c.drawCircle(w / 2, h / 2, Ui.pxf(10), p);
-                p.setColor(Ui.AMBER);
-                c.drawCircle(w / 2, h / 2, Ui.pxf(5), p);
-            } else {
-                p.setColor(Ui.TEXT);
-                tri.reset();
-                tri.moveTo(w / 2 - Ui.pxf(6), h / 2 - Ui.pxf(9));
-                tri.lineTo(w / 2 + Ui.pxf(8), h / 2);
-                tri.lineTo(w / 2 - Ui.pxf(6), h / 2 + Ui.pxf(9));
-                tri.close();
-                c.drawPath(tri, p);
             }
         }
     }
