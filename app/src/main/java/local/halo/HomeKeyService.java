@@ -14,6 +14,7 @@ import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.KeyEvent;
@@ -36,7 +37,8 @@ import java.util.Set;
  *  - takes the Home button and opens Halo instead, on release, held or not;
  *  - opens an app for the remote's app buttons (app_keys in config.xml);
  *  - sends launcherx's home screen back to Halo when it comes up anyway (at boot, after waking, from Back), except
- *    for a few seconds after voice search, which shows its results there;
+ *    for a few seconds after voice search, which shows its results there. Waking, launcherx first shows its boot-mode
+ *    screen, which would otherwise pass for voice search;
  *  - stops filtering keys for 4 s after each volume change, so a held volume key keeps repeating;
  *  - presses Retry when Plex, started cold by Halo's Resume, says "Can't Reach Server" before it has found the server.
  *    It reads Plex's screen only then, for 25 s after a Resume, and nothing else on screen ever.
@@ -49,6 +51,7 @@ public class HomeKeyService extends AccessibilityService {
     static final String ASSISTANT = "com.google.android.katniss";
     static final long STOCK_HOME_DELAY_MS = 150L, DEEP_LINK_WINDOW_MS = 5_000L, DEEP_LINK_BURST_MS = 1_500L;
     static final long REDIRECT_RECHECK_MS = 1200L, VOLUME_PAUSE_MS = 4000L, BOOT_WINDOW_MS = 3 * 60_000L;
+    static final long WAKE_WINDOW_MS = 10_000L;
     static final int REDIRECT_RECHECKS = 2;
     static final String PLEX = "com.plexapp.android";
     static final long PLEX_WATCH_MS = 25_000L, PLEX_SETTLE_MS = 1200L, PLEX_POLL_MS = 600L, PLEX_AFTER_RETRY_MS = 2500L;
@@ -61,7 +64,10 @@ public class HomeKeyService extends AccessibilityService {
     private long deepLinkUntil;
     private boolean otherWindowSinceRedirect;
     private int rechecksLeft;
-    private BroadcastReceiver volume;
+    private BroadcastReceiver volume, screen;
+    private PowerManager power;
+    private boolean slept;
+    private long wakeUntil;
     private long plexWatchUntil, plexErrorSince;
     private int plexRetries;
     static HomeKeyService running;
@@ -103,20 +109,38 @@ public class HomeKeyService extends AccessibilityService {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(volume, changed, Context.RECEIVER_EXPORTED);
             else registerReceiver(volume, changed);
         }
-        if (!stockHome.isEmpty()) probeAtBoot();
+        if (!stockHome.isEmpty()) {
+            power = (PowerManager) getSystemService(POWER_SERVICE);
+            slept = power != null && !power.isInteractive();
+            if (screen == null) {
+                screen = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) asleep();
+                        else waking(SystemClock.elapsedRealtime());
+                    }
+                };
+                IntentFilter onOff = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+                onOff.addAction(Intent.ACTION_SCREEN_ON);
+                registerReceiver(screen, onOff);
+            }
+            probeAtBoot();
+        }
     }
 
     @Override
     public void onDestroy() {
         if (running == this) running = null;
         handler.removeCallbacksAndMessages(null);
-        if (volume != null) {
+        for (BroadcastReceiver r : new BroadcastReceiver[]{volume, screen}) {
+            if (r == null) continue;
             try {
-                unregisterReceiver(volume);
+                unregisterReceiver(r);
             } catch (RuntimeException ignored) {
             }
-            volume = null;
         }
+        volume = null;
+        screen = null;
         super.onDestroy();
     }
 
@@ -243,8 +267,11 @@ public class HomeKeyService extends AccessibilityService {
         if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         CharSequence pkg = event.getPackageName(), cls = event.getClassName();
         if (stockHome.isEmpty() || pkg == null || cls == null) return;
+        // While the TV sleeps launcherx puts its boot-mode screen up; nothing to do until the screen is on.
+        if (power != null && !power.isInteractive()) return;
         long now = SystemClock.elapsedRealtime();
         String window = pkg.toString();
+        boolean waking = waking(now);
         if (stockHome.contains(cls.toString())) {
             // Voice search shows its results in launcherx's home activity; that window stays, its repeats too.
             boolean onPurpose = now < deepLinkUntil;
@@ -256,6 +283,11 @@ public class HomeKeyService extends AccessibilityService {
                 // Not at once: the Assistant can bring the stock home up a few ms before the app it opens.
                 handler.postDelayed(stockHomeBack, STOCK_HOME_DELAY_MS);
             }
+        } else if (waking && stockPackage.equals(window)) {
+            // Waking, launcherx shows its boot-mode screen (coreservices.bootmode.DispatchActivity) and then its home,
+            // twice over. Nobody asked for that home, so unlike a voice search it goes back to Halo. Voice search that
+            // wakes the TV still counts: it comes through the Assistant's window, above.
+            return;
         } else if ((ASSISTANT.equals(window) || stockPackage.equals(window)) && (ASSISTANT.equals(window) || isActivity(pkg, cls))) {
             deepLinkUntil = now + DEEP_LINK_WINDOW_MS;
             handler.removeCallbacks(stockHomeBack);
@@ -264,6 +296,27 @@ public class HomeKeyService extends AccessibilityService {
             otherWindowSinceRedirect = true;
             if (!stockPackage.equals(window) && isActivity(pkg, cls)) handler.removeCallbacks(stockHomeBack);
         }
+    }
+
+    /** The screen went off: what launcherx shows from here until it is on again is its sleep and wake routine. */
+    private void asleep() {
+        slept = true;
+        wakeUntil = 0;
+        deepLinkUntil = 0;
+        handler.removeCallbacks(stockHomeBack);
+        handler.removeCallbacks(recheck);
+    }
+
+    /**
+     * True for WAKE_WINDOW_MS after the screen comes back on. Started by whichever comes first, the screen-on broadcast
+     * or a window event with the screen already on, as launcherx's first window can arrive before the broadcast.
+     */
+    private boolean waking(long now) {
+        if (slept && power != null && power.isInteractive()) {
+            slept = false;
+            wakeUntil = now + WAKE_WINDOW_MS;
+        }
+        return now < wakeUntil;
     }
 
     private final Runnable stockHomeBack = this::redirectFromStockHome;
